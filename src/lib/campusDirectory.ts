@@ -20,28 +20,37 @@ type ApiEnvelope = {
 function parseCampus(value: unknown): CampusDirectoryItem | null {
   if (typeof value !== 'object' || value === null || !('nama' in value) || typeof value.nama !== 'string') return null
   const item = value as Record<string, unknown>
+  const nama = item.nama
+  if (typeof nama !== 'string') return null
   const domains = Array.isArray(item.domains) ? item.domains.filter((domain): domain is string => typeof domain === 'string') : []
   const webPages = Array.isArray(item.web_pages) ? item.web_pages.filter((page): page is string => typeof page === 'string' && /^https?:\/\//i.test(page)) : []
   const provinsi = typeof item.provinsi === 'string' ? item.provinsi : null
-  return { nama: item.nama, domains, web_pages: webPages, provinsi }
+  return { nama, domains, web_pages: webPages, provinsi }
 }
 
 async function fetchPage(page: number, signal?: AbortSignal): Promise<DirectoryPage> {
   const response = await fetch(`/api/kampus?page=${page}&limit=100`, { signal })
-  let payload: ApiEnvelope
+  let payload: unknown
   try {
-    payload = await response.json() as ApiEnvelope
+    payload = await response.json()
   } catch {
     throw new Error('Respons direktori kampus tidak dapat dibaca.')
   }
 
-  if (!response.ok || payload.is_success !== true || !payload.data || !Array.isArray(payload.data.universitas)) {
-    throw new Error(payload.message || 'Direktori kampus gagal dimuat. Coba lagi beberapa saat lagi.')
+  if (typeof payload !== 'object' || payload === null || !('is_success' in payload) || !('data' in payload)) {
+    throw new Error('Format respons direktori kampus tidak sesuai.')
+  }
+  const envelope = payload as ApiEnvelope
+  if (response.status === 401 || response.status === 403) {
+    throw new Error('Token APIPedia belum valid atau belum memiliki akses. Periksa APIPEDIA_API_KEY di environment server.')
+  }
+  if (!response.ok || envelope.is_success !== true || !envelope.data || !Array.isArray(envelope.data.universitas)) {
+    throw new Error(envelope.message || 'Direktori kampus gagal dimuat. Coba lagi beberapa saat lagi.')
   }
 
-  const universitas = payload.data.universitas.map(parseCampus)
+  const universitas = envelope.data.universitas.map(parseCampus)
   if (universitas.some((item) => item === null)) throw new Error('Format data direktori kampus tidak sesuai.')
-  return { ...payload.data, universitas: universitas as CampusDirectoryItem[] }
+  return { ...envelope.data, universitas: universitas as CampusDirectoryItem[] }
 }
 
 export async function fetchCampusDirectory(signal?: AbortSignal): Promise<CampusDirectoryItem[]> {

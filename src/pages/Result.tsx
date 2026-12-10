@@ -1,6 +1,9 @@
 import { Navigate } from 'react-router'
+import { useEffect, useState } from 'react'
 import { questions, questionSections, riaSecLabels, riaSecOrder, type ExperienceAnswer, type RiaSecCode, type ScenarioQuestion } from '../data/questions'
 import { readResult } from '../lib/scoring'
+import { recommendMajors } from '../lib/majorRecommendations'
+import { findCampusRecommendations, type PddiktiCampusRecommendation } from '../lib/pddiktiRecommendations'
 import { ActionLink } from '../components/ui/ActionLink'
 import { PageContainer } from '../components/ui/PageContainer'
 import { SectionHeading } from '../components/ui/SectionHeading'
@@ -11,8 +14,34 @@ function formatScore(score: number): string {
   return `${score.toLocaleString('id-ID', { maximumFractionDigits: 2 })} / 5`
 }
 
+type CampusSuggestionState =
+  | { status: 'loading' }
+  | { status: 'ready'; campuses: PddiktiCampusRecommendation[] }
+  | { status: 'error'; message: string }
+
 export function Result() {
-  const result = readResult()
+  const [result] = useState(readResult)
+  const majorRecommendations = result ? recommendMajors(result.scores).slice(0, 3) : []
+  const majorQueryKey = majorRecommendations.map(({ id, queryPddikti }) => `${id}:${queryPddikti}`).join('|')
+  const [retryKey, setRetryKey] = useState(0)
+  const [campusSuggestions, setCampusSuggestions] = useState<Record<string, CampusSuggestionState>>({})
+
+  useEffect(() => {
+    if (majorRecommendations.length === 0) return
+    const controller = new AbortController()
+    setCampusSuggestions(Object.fromEntries(majorRecommendations.map(({ id }) => [id, { status: 'loading' as const }])))
+    Promise.all(majorRecommendations.map(async (major) => {
+      try {
+        const campuses = await findCampusRecommendations(major.queryPddikti, controller.signal)
+        return [major.id, { status: 'ready', campuses }] as const
+      } catch (error) {
+        return [major.id, { status: 'error', message: error instanceof Error ? error.message : 'Data kampus belum dapat dimuat.' }] as const
+      }
+    })).then((entries) => {
+      if (!controller.signal.aborted) setCampusSuggestions(Object.fromEntries(entries))
+    })
+    return () => controller.abort()
+  }, [majorQueryKey, retryKey])
 
   if (!result) return <Navigate to="/tes" replace />
 
@@ -78,6 +107,32 @@ export function Result() {
                 })}
               </div>
             </div>
+          </SurfaceCard>
+        </section>
+
+        <section className={styles.resultSection} aria-labelledby="major-recommendations-title">
+          <SurfaceCard className={styles.resultPanel} variant="plain">
+            <h2 id="major-recommendations-title" className={styles.resultSectionTitle}>Jurusan untuk kamu telusuri</h2>
+            <p className={styles.resultIntro}>Urutan ini membandingkan rata-rata skor pada dimensi RIASEC yang dipetakan ke aktivitas tiap bidang. Alasan di bawah menunjukkan hubungan aktivitas bidang dengan jawaban tesmu; skor ini bukan probabilitas keberhasilan.</p>
+            <div className={styles.majorRecommendationList}>{majorRecommendations.map((major, index) => {
+              const campusState = campusSuggestions[major.id]
+              return <article className={styles.majorRecommendationCard} key={major.id}>
+                <div className={styles.majorRecommendationHeader}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <div><h3>{major.nama}</h3><p>{major.bidang}</p></div>
+                  <strong>{formatScore(major.score)}<small> rata-rata dimensi terkait</small></strong>
+                </div>
+                <div className={styles.majorRelatedScores}>{major.relatedScores.map(({ area, score }) => <span key={area}><b>{area}</b> {score.toLocaleString('id-ID', { maximumFractionDigits: 1 })}/5</span>)}</div>
+                <ul className={styles.majorReasons}>{major.relatedScores.map(({ area, score, alasan }) => <li key={area}><strong>{riaSecLabels[area]} ({score.toLocaleString('id-ID', { maximumFractionDigits: 1 })}/5):</strong> {alasan}</li>)}</ul>
+                <div className={styles.majorCampusSuggestions}>
+                  <h4>Saran kampus berdasarkan akreditasi prodi</h4>
+                  <p className={styles.campusSuggestionNote}>Diurutkan dari status akreditasi tertinggi di tiga hasil pencarian PDDikti yang diperiksa untuk prodi ini. Ini bukan ranking keseluruhan kampus.</p>
+                  {!campusState || campusState.status === 'loading' ? <p role="status">Mencari program studi dan memeriksa akreditasinya…</p> : campusState.status === 'error' ? <><p role="status">{campusState.message}</p><button className={styles.campusRetryButton} type="button" onClick={() => setRetryKey((key) => key + 1)}>Coba lagi</button></> : campusState.campuses.length === 0 ? <p role="status">Belum ada status akreditasi prodi yang dapat dipastikan dari hasil pencarian ini.</p> : <ol>{campusState.campuses.map((campus) => <li key={`${campus.kampus}-${campus.namaProdi}-${campus.jenjang}`}><div><strong>{campus.kampus}</strong><span>{campus.namaProdi}{campus.jenjang ? ` · ${campus.jenjang}` : ''}</span></div><b>{campus.akreditasi}</b></li>)}</ol>}
+                  <a href="https://pddikti.kemdiktisaintek.go.id/" target="_blank" rel="noreferrer">Periksa data di PDDikti ↗</a>
+                </div>
+              </article>
+            })}</div>
+            <p className={styles.campusSuggestionNote}>Pemetaan jurusan ini adalah rancangan awal untuk eksplorasi, bukan hasil validasi psikometrik. Cek kurikulum, biaya, lokasi, dan persyaratan masuk sebelum memilih.</p>
           </SurfaceCard>
         </section>
 

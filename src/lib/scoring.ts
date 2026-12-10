@@ -35,7 +35,7 @@ export function calculateResult(answers: TestAnswers): TestResult {
     const answer = answers[id]
     if (typeof answer === 'number') totals[riaSecOrder[Math.floor((id - 1) / 6)]] += answer
   }
-  const scores = Object.fromEntries(riaSecOrder.map((area, index) => [area, totals[area] / 6])) as Scores
+  const scores = Object.fromEntries(riaSecOrder.map((area) => [area, totals[area] / 6])) as Scores
   const highest = Math.max(...Object.values(scores))
   const topAreas = riaSecOrder.filter((area) => scores[area] === highest)
   return { version: 2, answers: { ...answers }, scores, topAreas, completedAt: new Date().toISOString() }

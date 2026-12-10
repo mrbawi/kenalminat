@@ -31,3 +31,17 @@ If you are developing a production application, we recommend enabling type-aware
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
 # kenalminat
+
+## Direktori kampus
+
+Halaman Kampus mengambil daftar nama dan situs perguruan tinggi dari APIPedia melalui route server `/api/kampus`. Route ini meneruskan token API dari environment server; token tidak dikirim ke browser.
+
+Untuk pengembangan lokal, salin `.env.example` menjadi `.env.local`, lalu isi `APIPEDIA_API_KEY` dengan token dari console APIPedia. Jalankan aplikasi dengan `npm run dev`.
+
+Untuk deployment Vercel, tambahkan `APIPEDIA_API_KEY` di Project Settings → Environment Variables. Jangan gunakan prefix `VITE_` untuk token ini.
+
+Endpoint direktori tidak menyediakan data PDDikti, program studi, jalur seleksi, daya tampung, atau jumlah peminat. Data seleksi program studi tetap dikelola terpisah.
+
+## Rekomendasi hasil tes
+
+Hasil tes menampilkan tiga jurusan eksplorasi berdasarkan rata-rata dimensi RIASEC yang dipetakan ke aktivitas bidang. Saran kampus dicari lewat PDDikti dan diurutkan menurut akreditasi program studi pada tiga hasil yang diperiksa. Pencarian ini memakai API PDDikti APIPedia; token harus memiliki scope PDDikti Search dan akun harus memiliki perangkat PDDikti Wrapper berstatus Siap. Jika menerima 403, perbarui scope token di Console APIPedia, lalu perbarui `APIPEDIA_API_KEY` di `.env.local` (lokal) atau Environment Variables (Vercel). Pemetaan jurusan merupakan rancangan eksplorasi awal dan belum tervalidasi psikometrik.

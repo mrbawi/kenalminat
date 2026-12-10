@@ -1,5 +1,4 @@
 import type { MappingRIASECProdi, ProdiKampus } from '../data/kampus'
-import type { RiaSecCode } from '../data/questions'
 import type { TestResult } from './scoring'
 
 export type CampusFilters = {
