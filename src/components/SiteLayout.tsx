@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import styles from '../styles/app.module.css'
 
+const currentYear = new Date().getFullYear()
+
 type SiteLayoutProps = { children: ReactNode }
 
 export function SiteLayout({ children }: SiteLayoutProps) {
@@ -64,7 +66,7 @@ export function SiteLayout({ children }: SiteLayoutProps) {
         <div key={pathname} ref={motionRoot} className={styles.routeMotion}>{children}</div>
       </main>
       {pathname !== '/' && <footer className={styles.footer}>
-        <span>© {new Date().getFullYear()} Kenalminat</span>
+        <span>© {currentYear} Kenalminat</span>
         <span>Kenali minatmu, mulai langkahmu.</span>
       </footer>}
     </div>

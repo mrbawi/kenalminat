@@ -13,16 +13,13 @@ import { SectionHeading } from '../components/ui/SectionHeading'
 import { SurfaceCard } from '../components/ui/SurfaceCard'
 import styles from '../styles/app.module.css'
 
-type CatalogState =
-  | { status: 'loading' }
-  | { status: 'ready'; programs: ProdiKampus[] }
-
 type DirectoryState =
   | { status: 'loading' }
   | { status: 'ready'; campuses: CampusDirectoryItem[] }
   | { status: 'error'; message: string }
 
 const favoriteStorageKey = 'arahminat-campus-favorites-v1'
+const emptyCampusDirectory: CampusDirectoryItem[] = []
 
 const initialFilters: CampusFilters = {
   query: '',
@@ -105,7 +102,6 @@ function ComparisonPanel({ programs, onRemove, onClose }: { programs: ProdiKampu
 }
 
 export function Campus() {
-  const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' })
   const [directory, setDirectory] = useState<DirectoryState>({ status: 'loading' })
   const [filters, setFilters] = useState<CampusFilters>(initialFilters)
   const [favorites, setFavorites] = useState<string[]>(readFavorites)
@@ -117,12 +113,7 @@ export function Campus() {
   const [directoryRetryCount, setDirectoryRetryCount] = useState(0)
 
   useEffect(() => {
-    setCatalog({ status: 'ready', programs: programStudi })
-  }, [])
-
-  useEffect(() => {
     const controller = new AbortController()
-    setDirectory({ status: 'loading' })
     fetchCampusDirectory(controller.signal)
       .then((campuses) => setDirectory({ status: 'ready', campuses }))
       .catch((error: unknown) => {
@@ -139,8 +130,8 @@ export function Campus() {
     testResult = null
   }
 
-  const programs = catalog.status === 'ready' ? catalog.programs : []
-  const campusDirectory = directory.status === 'ready' ? directory.campuses : []
+  const programs = programStudi
+  const campusDirectory = directory.status === 'ready' ? directory.campuses : emptyCampusDirectory
   const campuses = useMemo(() => [...new Set([...campusDirectory.map(({ nama }) => nama), ...programs.map(({ kampus }) => kampus)])].sort(), [campusDirectory, programs])
   const provinces = useMemo(() => [...new Set([...campusDirectory.flatMap(({ provinsi }) => provinsi ? [provinsi] : []), ...programs.flatMap(({ provinsi }) => provinsi ? [provinsi] : [])])].sort(), [campusDirectory, programs])
   const years = useMemo(() => [...new Set(programs.map(({ tahunKuota }) => tahunKuota))].sort((a, b) => b - a), [programs])
@@ -162,6 +153,11 @@ export function Campus() {
 
   function updateFilter<Key extends keyof CampusFilters>(key: Key, value: CampusFilters[Key]) {
     setFilters((current) => ({ ...current, [key]: value }))
+  }
+
+  function retryDirectory() {
+    setDirectory({ status: 'loading' })
+    setDirectoryRetryCount((count) => count + 1)
   }
 
   function resetFilters() {
@@ -227,7 +223,7 @@ export function Campus() {
           <SectionHeading className={styles.directoryHeading} title="Jelajahi perguruan tinggi" description={directory.status === 'ready' ? `${visibleCampuses.length} dari ${campusDirectory.length} perguruan tinggi` : 'Daftar perguruan tinggi dari direktori kampus.'} headingId="campus-directory-title" />
           <p className={styles.directorySource}>Direktori dari <a href="https://www.apipedia.id/docs/data-universitas" target="_blank" rel="noreferrer">APIPedia</a> berisi nama dan situs kampus. Sumber ini bukan PDDikti; lokasi provinsi dapat kosong dan data ini tidak memuat program studi atau angka seleksi.</p>
           {directory.status === 'loading' && <SurfaceCard className={styles.catalogState} variant="plain"><span className={styles.loadingSpinner} aria-hidden="true" />Memuat direktori perguruan tinggi…</SurfaceCard>}
-          {directory.status === 'error' && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Direktori kampus belum bisa dimuat</h3><p>{directory.message}</p><button type="button" className={styles.resetButton} onClick={() => setDirectoryRetryCount((count) => count + 1)}>Coba lagi</button></SurfaceCard>}
+          {directory.status === 'error' && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Direktori kampus belum bisa dimuat</h3><p>{directory.message}</p><button type="button" className={styles.resetButton} onClick={retryDirectory}>Coba lagi</button></SurfaceCard>}
           {directory.status === 'ready' && campusDirectory.length === 0 && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Direktori kampus kosong</h3><p>Belum ada perguruan tinggi yang dikirim oleh layanan direktori.</p></SurfaceCard>}
           {directory.status === 'ready' && campusDirectory.length > 0 && visibleCampuses.length === 0 && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Kampus tidak ditemukan</h3><p>Coba kata kunci lain atau reset pencarian dan filter kampus.</p><button type="button" className={styles.resetButton} onClick={resetFilters}>Reset filter</button></SurfaceCard>}
           {directory.status === 'ready' && visibleCampuses.length > 0 && <div className={styles.directoryGrid}>{visibleCampuses.map((campus) => <article className={styles.directoryCard} key={campus.nama}>
@@ -254,11 +250,10 @@ export function Campus() {
         </SurfaceCard>
 
         <section className={styles.programSection}>
-          <div className={styles.programHeading}><SectionHeading title="Program studi" description={catalog.status === 'ready' ? `${visiblePrograms.length} hasil sesuai filter` : 'Daftar program studi akan tampil di sini.'} /><button type="button" className={styles.resetButton} onClick={resetFilters}>Bersihkan pencarian</button></div>
-          {catalog.status === 'loading' && <SurfaceCard className={styles.catalogState} variant="plain"><span className={styles.loadingSpinner} aria-hidden="true" />Menyiapkan daftar kampus…</SurfaceCard>}
-          {catalog.status === 'ready' && programs.length === 0 && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Data program studi seleksi belum tersedia</h3><p>Direktori perguruan tinggi di atas hanya menyediakan nama dan situs kampus. API ini tidak mengirim daftar prodi, jalur, daya tampung, atau jumlah peminat, jadi informasi seleksi tidak ditampilkan sebagai angka contoh.</p></SurfaceCard>}
-          {catalog.status === 'ready' && programs.length > 0 && visiblePrograms.length === 0 && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Belum ada hasil yang cocok</h3><p>Ubah kata pencarian atau filter, atau tampilkan semua program studi lagi.</p><button type="button" className={styles.resetButton} onClick={resetFilters}>Reset semua filter</button></SurfaceCard>}
-          {catalog.status === 'ready' && visiblePrograms.length > 0 && <div className={styles.programList}>{visiblePrograms.map((program) => {
+          <div className={styles.programHeading}><SectionHeading title="Program studi" description={`${visiblePrograms.length} hasil sesuai filter`} /><button type="button" className={styles.resetButton} onClick={resetFilters}>Bersihkan pencarian</button></div>
+          {programs.length === 0 && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Data program studi seleksi belum tersedia</h3><p>Direktori perguruan tinggi di atas hanya menyediakan nama dan situs kampus. API ini tidak mengirim daftar prodi, jalur, daya tampung, atau jumlah peminat, jadi informasi seleksi tidak ditampilkan sebagai angka contoh.</p></SurfaceCard>}
+          {programs.length > 0 && visiblePrograms.length === 0 && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Belum ada hasil yang cocok</h3><p>Ubah kata pencarian atau filter, atau tampilkan semua program studi lagi.</p><button type="button" className={styles.resetButton} onClick={resetFilters}>Reset semua filter</button></SurfaceCard>}
+          {visiblePrograms.length > 0 && <div className={styles.programList}>{visiblePrograms.map((program) => {
             const key = programKey(program)
             const isFavorite = favorites.includes(key)
             const isCompared = comparedKeys.includes(key)

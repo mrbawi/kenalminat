@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { questions, questionSections, riaSecLabels, riaSecOrder, type ExperienceAnswer, type RiaSecCode, type ScenarioQuestion } from '../data/questions'
 import { readResult } from '../lib/scoring'
 import { recommendMajors } from '../lib/majorRecommendations'
@@ -21,15 +21,13 @@ type CampusSuggestionState =
 
 export function Result() {
   const [result] = useState(readResult)
-  const majorRecommendations = result ? recommendMajors(result.scores).slice(0, 3) : []
-  const majorQueryKey = majorRecommendations.map(({ id, queryPddikti }) => `${id}:${queryPddikti}`).join('|')
+  const majorRecommendations = useMemo(() => result ? recommendMajors(result.scores).slice(0, 3) : [], [result])
   const [retryKey, setRetryKey] = useState(0)
   const [campusSuggestions, setCampusSuggestions] = useState<Record<string, CampusSuggestionState>>({})
 
   useEffect(() => {
     if (majorRecommendations.length === 0) return
     const controller = new AbortController()
-    setCampusSuggestions(Object.fromEntries(majorRecommendations.map(({ id }) => [id, { status: 'loading' as const }])))
     Promise.all(majorRecommendations.map(async (major) => {
       try {
         const campuses = await findCampusRecommendations(major.queryPddikti, controller.signal)
@@ -41,7 +39,12 @@ export function Result() {
       if (!controller.signal.aborted) setCampusSuggestions(Object.fromEntries(entries))
     })
     return () => controller.abort()
-  }, [majorQueryKey, retryKey])
+  }, [majorRecommendations, retryKey])
+
+  function retryCampusSuggestions() {
+    setCampusSuggestions(Object.fromEntries(majorRecommendations.map(({ id }) => [id, { status: 'loading' as const }])))
+    setRetryKey((key) => key + 1)
+  }
 
   if (!result) return <Navigate to="/tes" replace />
 
@@ -127,7 +130,7 @@ export function Result() {
                 <div className={styles.majorCampusSuggestions}>
                   <h4>Saran kampus berdasarkan akreditasi prodi</h4>
                   <p className={styles.campusSuggestionNote}>Diurutkan dari status akreditasi tertinggi di tiga hasil pencarian PDDikti yang diperiksa untuk prodi ini. Ini bukan ranking keseluruhan kampus.</p>
-                  {!campusState || campusState.status === 'loading' ? <p role="status">Mencari program studi dan memeriksa akreditasinya…</p> : campusState.status === 'error' ? <><p role="status">{campusState.message}</p><button className={styles.campusRetryButton} type="button" onClick={() => setRetryKey((key) => key + 1)}>Coba lagi</button></> : campusState.campuses.length === 0 ? <p role="status">Belum ada status akreditasi prodi yang dapat dipastikan dari hasil pencarian ini.</p> : <ol>{campusState.campuses.map((campus) => <li key={`${campus.kampus}-${campus.namaProdi}-${campus.jenjang}`}><div><strong>{campus.kampus}</strong><span>{campus.namaProdi}{campus.jenjang ? ` · ${campus.jenjang}` : ''}</span></div><b>{campus.akreditasi}</b></li>)}</ol>}
+                  {!campusState || campusState.status === 'loading' ? <p role="status">Mencari program studi dan memeriksa akreditasinya…</p> : campusState.status === 'error' ? <><p role="status">{campusState.message}</p><button className={styles.campusRetryButton} type="button" onClick={retryCampusSuggestions}>Coba lagi</button></> : campusState.campuses.length === 0 ? <p role="status">Belum ada status akreditasi prodi yang dapat dipastikan dari hasil pencarian ini.</p> : <ol>{campusState.campuses.map((campus) => <li key={`${campus.kampus}-${campus.namaProdi}-${campus.jenjang}`}><div><strong>{campus.kampus}</strong><span>{campus.namaProdi}{campus.jenjang ? ` · ${campus.jenjang}` : ''}</span></div><b>{campus.akreditasi}</b></li>)}</ol>}
                   <a href="https://pddikti.kemdiktisaintek.go.id/" target="_blank" rel="noreferrer">Periksa data di PDDikti ↗</a>
                 </div>
               </article>
