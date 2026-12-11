@@ -20,6 +20,7 @@ type DirectoryState =
 
 const favoriteStorageKey = 'arahminat-campus-favorites-v1'
 const emptyCampusDirectory: CampusDirectoryItem[] = []
+const unknownProvinceFilter = '__unknown__'
 
 const initialFilters: CampusFilters = {
   query: '',
@@ -106,6 +107,9 @@ export function Campus() {
   const [filters, setFilters] = useState<CampusFilters>(initialFilters)
   const [favorites, setFavorites] = useState<string[]>(readFavorites)
   const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [directoryProvince, setDirectoryProvince] = useState('')
+  const [directoryPageSize, setDirectoryPageSize] = useState(5)
+  const [directoryPage, setDirectoryPage] = useState(1)
   const [comparedKeys, setComparedKeys] = useState<string[]>([])
   const [showComparison, setShowComparison] = useState(false)
   const [selectedProgram, setSelectedProgram] = useState<ProdiKampus | null>(null)
@@ -134,15 +138,20 @@ export function Campus() {
   const campusDirectory = directory.status === 'ready' ? directory.campuses : emptyCampusDirectory
   const campuses = useMemo(() => [...new Set([...campusDirectory.map(({ nama }) => nama), ...programs.map(({ kampus }) => kampus)])].sort(), [campusDirectory, programs])
   const provinces = useMemo(() => [...new Set([...campusDirectory.flatMap(({ provinsi }) => provinsi ? [provinsi] : []), ...programs.flatMap(({ provinsi }) => provinsi ? [provinsi] : [])])].sort(), [campusDirectory, programs])
+  const directoryProvinces = useMemo(() => [...new Set(campusDirectory.flatMap(({ provinsi }) => provinsi ? [provinsi] : []))].sort((a, b) => a.localeCompare(b, 'id')), [campusDirectory])
   const years = useMemo(() => [...new Set(programs.map(({ tahunKuota }) => tahunKuota))].sort((a, b) => b - a), [programs])
   const applicantYears = useMemo(() => [...new Set(programs.map(({ tahunPeminat }) => tahunPeminat))].sort((a, b) => b - a), [programs])
   const visibleCampuses = useMemo(() => {
     const query = filters.query.trim().toLocaleLowerCase('id-ID')
     return campusDirectory.filter((campus) => {
       const queryMatches = !query || campus.nama.toLocaleLowerCase('id-ID').includes(query) || campus.domains.some((domain) => domain.toLocaleLowerCase('id-ID').includes(query))
-      return queryMatches && (!filters.kampus || campus.nama === filters.kampus) && (!filters.provinsi || campus.provinsi === filters.provinsi)
+      const provinceMatches = !directoryProvince || (directoryProvince === unknownProvinceFilter ? !campus.provinsi : campus.provinsi === directoryProvince)
+      return queryMatches && provinceMatches
     })
-  }, [campusDirectory, filters.query, filters.kampus, filters.provinsi])
+  }, [campusDirectory, filters.query, directoryProvince])
+  const directoryPageCount = Math.ceil(visibleCampuses.length / directoryPageSize)
+  const currentDirectoryPage = Math.min(directoryPage, Math.max(1, directoryPageCount))
+  const pagedCampuses = visibleCampuses.slice((currentDirectoryPage - 1) * directoryPageSize, currentDirectoryPage * directoryPageSize)
   const visiblePrograms = useMemo(() => {
     const filtered = filterProgramStudi(programs, filters)
     return favoritesOnly ? filtered.filter((program) => favorites.includes(programKey(program))) : filtered
@@ -153,6 +162,7 @@ export function Campus() {
 
   function updateFilter<Key extends keyof CampusFilters>(key: Key, value: CampusFilters[Key]) {
     setFilters((current) => ({ ...current, [key]: value }))
+    if (key === 'query') setDirectoryPage(1)
   }
 
   function retryDirectory() {
@@ -163,6 +173,14 @@ export function Campus() {
   function resetFilters() {
     setFilters(initialFilters)
     setFavoritesOnly(false)
+    setDirectoryProvince('')
+    setDirectoryPage(1)
+  }
+
+  function resetDirectoryFilters() {
+    setFilters((current) => ({ ...current, query: '' }))
+    setDirectoryProvince('')
+    setDirectoryPage(1)
   }
 
   function toggleFavorite(program: ProdiKampus) {
@@ -225,14 +243,35 @@ export function Campus() {
           {directory.status === 'loading' && <SurfaceCard className={styles.catalogState} variant="plain"><span className={styles.loadingSpinner} aria-hidden="true" />Memuat direktori perguruan tinggi…</SurfaceCard>}
           {directory.status === 'error' && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Direktori kampus belum bisa dimuat</h3><p>{directory.message}</p><button type="button" className={styles.resetButton} onClick={retryDirectory}>Coba lagi</button></SurfaceCard>}
           {directory.status === 'ready' && campusDirectory.length === 0 && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Direktori kampus kosong</h3><p>Belum ada perguruan tinggi yang dikirim oleh layanan direktori.</p></SurfaceCard>}
-          {directory.status === 'ready' && campusDirectory.length > 0 && visibleCampuses.length === 0 && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Kampus tidak ditemukan</h3><p>Coba kata kunci lain atau reset pencarian dan filter kampus.</p><button type="button" className={styles.resetButton} onClick={resetFilters}>Reset filter</button></SurfaceCard>}
-          {directory.status === 'ready' && visibleCampuses.length > 0 && <div className={styles.directoryGrid}>{visibleCampuses.map((campus) => <article className={styles.directoryCard} key={campus.nama}>
+          {directory.status === 'ready' && campusDirectory.length > 0 && <div className={styles.directoryControls}>
+            <label>Filter daerah
+              <select value={directoryProvince} onChange={(event) => { setDirectoryProvince(event.target.value); setDirectoryPage(1) }}>
+                <option value="">Semua daerah</option>
+                {directoryProvinces.map((province) => <option key={province} value={province}>{province}</option>)}
+                {campusDirectory.some(({ provinsi }) => !provinsi) && <option value={unknownProvinceFilter}>Lokasi belum tercatat</option>}
+              </select>
+            </label>
+            <label>Jumlah tampil
+              <select value={directoryPageSize} onChange={(event) => { setDirectoryPageSize(Number(event.target.value)); setDirectoryPage(1) }}>
+                <option value={5}>5 kampus</option>
+                <option value={10}>10 kampus</option>
+              </select>
+            </label>
+            <p role="status">{visibleCampuses.length === 0 ? 'Tidak ada kampus yang cocok.' : `Menampilkan ${(currentDirectoryPage - 1) * directoryPageSize + 1}–${Math.min(currentDirectoryPage * directoryPageSize, visibleCampuses.length)} dari ${visibleCampuses.length} kampus`}</p>
+          </div>}
+          {directory.status === 'ready' && campusDirectory.length > 0 && visibleCampuses.length === 0 && <SurfaceCard className={styles.catalogState} variant="plain"><h3>Kampus tidak ditemukan</h3><p>Coba daerah lain atau ubah kata pencarian.</p><button type="button" className={styles.resetButton} onClick={resetDirectoryFilters}>Reset pencarian kampus</button></SurfaceCard>}
+          {directory.status === 'ready' && visibleCampuses.length > 0 && <div className={styles.directoryGrid}>{pagedCampuses.map((campus) => <article className={styles.directoryCard} key={campus.nama}>
             <span className={styles.directoryBadge}>Perguruan tinggi</span>
             <h3>{campus.nama}</h3>
             {campus.provinsi && <p className={styles.directoryLocation}>{campus.provinsi}</p>}
             {campus.domains.length > 0 && <p className={styles.directoryDomain}>{campus.domains.join(' · ')}</p>}
             {campus.web_pages[0] && <a href={campus.web_pages[0]} target="_blank" rel="noreferrer">Kunjungi situs <span aria-hidden="true">↗</span></a>}
           </article>)}</div>}
+          {directory.status === 'ready' && directoryPageCount > 1 && <nav className={styles.directoryPagination} aria-label="Halaman daftar kampus">
+            <button type="button" onClick={() => setDirectoryPage(currentDirectoryPage - 1)} disabled={currentDirectoryPage <= 1}>Sebelumnya</button>
+            <span>Halaman {currentDirectoryPage} dari {directoryPageCount}</span>
+            <button type="button" onClick={() => setDirectoryPage(currentDirectoryPage + 1)} disabled={currentDirectoryPage >= directoryPageCount}>Berikutnya</button>
+          </nav>}
         </section>
 
         <SurfaceCard className={styles.filterPanel} variant="plain">

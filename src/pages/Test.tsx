@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { questionSections, questions, type ExperienceAnswer, type Question, type QuestionAnswer, type TestAnswers } from '../data/questions'
+import { questionSections, questions, riaSecLabels, type ExperienceAnswer, type Question, type QuestionAnswer, type RiaSecCode, type TestAnswers } from '../data/questions'
 import { calculateResult, saveResult } from '../lib/scoring'
 import { ActionLink } from '../components/ui/ActionLink'
 import { PageContainer } from '../components/ui/PageContainer'
@@ -38,6 +38,7 @@ export function Test() {
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<TestAnswers>({})
+  const [previewArea, setPreviewArea] = useState<RiaSecCode>('R')
   const question = questions[step]
   const answer = answers[question.id]
   const section = questionSections.find(({ key }) => key === question.section)!
@@ -68,6 +69,12 @@ export function Test() {
     }
     saveResult(calculateResult(answers))
     navigate('/hasil')
+  }
+
+  async function openPreviewResult() {
+    if (!import.meta.env.DEV) return
+    const { createDevelopmentPreview } = await import('../lib/devPreviewResults')
+    navigate('/hasil', { state: { developmentPreview: createDevelopmentPreview(previewArea) } })
   }
 
   const experienceAnswer = typeof answer === 'object' && answer !== null && 'frequency' in answer ? answer : null
@@ -119,6 +126,18 @@ export function Test() {
             <button className={styles.next} type="button" disabled={!answerIsComplete(question, answer)} onClick={continueTest}>{step === questions.length - 1 ? 'Lihat hasil' : 'Lanjut'} <span aria-hidden="true">→</span></button>
           </div>
         </SurfaceCard>
+        {import.meta.env.DEV && <aside className={styles.devPreviewPanel} aria-label="Pratinjau hasil untuk pengembangan">
+          <div>
+            <strong>Mode pengembangan</strong>
+            <p>Buka hasil contoh tanpa mengisi tes. Skor RIASEC dibuat melalui kalkulasi hasil yang sama.</p>
+          </div>
+          <label htmlFor="dev-preview-area">Kategori dominan
+            <select id="dev-preview-area" value={previewArea} onChange={(event) => setPreviewArea(event.target.value as RiaSecCode)}>
+              {['R', 'I', 'A', 'S', 'E', 'C'].map((area) => <option key={area} value={area}>{riaSecLabels[area as RiaSecCode]}</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={openPreviewResult}>Preview Hasil Tes</button>
+        </aside>}
         <p className={styles.privacy}>Jawaban dan hasil disimpan di perangkat ini setelah kamu menyelesaikan tes. Instrumen ini masih draf eksplorasi, bukan diagnosis atau tes bakat yang tervalidasi.</p>
       </section>
     </PageContainer>

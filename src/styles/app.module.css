@@ -191,6 +191,13 @@
 .testFrame .previous, .testFrame .next { border: 0; background: none; font-weight: 700; }.testFrame .previous { color: var(--muted); }.testFrame .previous:disabled { opacity: .35; cursor: default; }
 .testFrame .next { padding: 13px 20px; border-radius: 999px; color: white; background: var(--green); }.testFrame .next:disabled { opacity: .4; cursor: not-allowed; }.testFrame .next span { margin-left: 10px; }
 .testFrame .privacy { text-align: center; color: var(--muted); font-size: .82rem; }
+.testFrame .devPreviewPanel { display: grid; grid-template-columns: minmax(0, 1fr) 220px auto; align-items: center; gap: 15px; margin-top: 16px; padding: 15px; border: 1px dashed #a6144d; border-radius: 14px; background: #fff3f8; }
+.testFrame .devPreviewPanel strong { color: #a6144d; font-size: .88rem; }
+.testFrame .devPreviewPanel p { margin: 4px 0 0; color: #5b5b62; font-size: .78rem; line-height: 1.45; }
+.testFrame .devPreviewPanel label { display: grid; gap: 5px; color: #39393e; font-size: .74rem; font-weight: 700; }
+.testFrame .devPreviewPanel select { width: 100%; min-height: 40px; padding: 7px 9px; border: 1px solid #d7b3c2; border-radius: 8px; color: #252529; background: #fff; font: inherit; font-size: .8rem; }
+.testFrame .devPreviewPanel button { min-height: 42px; padding: 0 13px; border: 2px solid #080808; border-radius: 10px; color: #fff; background: #c83270; box-shadow: 3px 4px 0 #080808; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.testFrame .devPreviewPanel button:hover { transform: translate(2px, 2px); box-shadow: 1px 2px 0 #080808; }
 @media (max-width: 480px) { .testFrame .page { width: calc(100% - 28px); margin-top: 28px; }.testFrame .card { border-radius: 18px; }.testFrame .option { align-items: flex-start; line-height: 1.45; }.testFrame .optionKey { flex-basis: 28px; height: 28px; } }
 
 
@@ -209,6 +216,22 @@
 
 /* Updated result page */
 .resultFrame .page { width: 100%; margin: 34px 0 80px; }
+.resultFrame .downloadToolbar { display: flex; justify-content: flex-end; margin: 0 0 18px; }
+.resultFrame .downloadToolbar button { min-height: 46px; padding: 0 17px; border: 2px solid #080808; border-radius: 12px; color: #fff; background: #c83270; box-shadow: 4px 5px 0 #080808; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; transition: transform .15s, box-shadow .15s, opacity .15s; }
+.resultFrame .downloadToolbar button:hover:not(:disabled) { transform: translate(2px, 2px); box-shadow: 2px 3px 0 #080808; }
+.resultFrame .downloadToolbar button:disabled { opacity: .65; cursor: progress; }
+.resultFrame .downloadToolbar p { align-self: center; margin: 0 12px 0 0; color: #a6144d; font-size: .82rem; }
+.resultFrame .pdfExport { background: #fff; }
+.resultFrame .pdfExport .responseRow, .resultFrame .pdfExport .majorRecommendationCard, .resultFrame .pdfExport .riaSecSummaryItem { break-inside: avoid; }
+.resultFrame .pdfExporting .scrollReveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+.resultFrame .pdfExporting { width: min(760px, 100%); margin: 26px auto 50px; padding: 24px; background: #fff; }
+.resultFrame .pdfExporting > :not(.downloadToolbar):not(.resultHeading):not([data-pdf-recommendations]) { display: none !important; }
+.resultFrame .pdfExporting .resultHeading { margin-bottom: 24px; }
+.resultFrame .pdfExporting .majorCampusSuggestions { display: none !important; }
+.resultFrame .devPreviewBanner { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 13px; margin: 0 0 22px; padding: 14px 16px; border: 1px dashed #a6144d; border-radius: 13px; background: #fff3f8; }
+.resultFrame .devPreviewBanner > span { padding: 5px 8px; border-radius: 7px; color: #a6144d; background: #fde3ef; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.resultFrame .devPreviewBanner strong { font-size: .9rem; }
+.resultFrame .devPreviewBanner p { margin: 4px 0 0; color: #55555b; font-size: .82rem; line-height: 1.5; }
 .resultFrame .resultHeading { max-width: 790px; margin-bottom: 32px; }
 .resultFrame .resultHeading .sharedHeadingTitle { font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1.02; letter-spacing: -.06em; }
 .resultFrame .resultHeading .sharedHeadingDescription { max-width: 620px; margin-top: 18px; font-size: 1.05rem; }
@@ -311,6 +334,15 @@
 .campusStats { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }.campusStats strong { padding: 9px 13px; border: 1px solid #e9d5df; border-radius: 999px; background: #fff5fa; font-size: .86rem; }
 .directorySection { margin: 0 0 36px; }.directoryHeading { margin-bottom: 14px; }.directoryHeading .sharedHeadingTitle { font-size: 1.7rem; }.directorySource { margin: 0 0 15px; color: #66666d; font-size: .8rem; line-height: 1.55; }.directorySource a, .directoryCard a { color: #a6144d; font-weight: 700; }
 .directoryGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }.directoryCard { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; padding: 16px; border: 2px solid #1a1a1a; border-radius: 14px; background: white; box-shadow: 3px 3px 0 #1a1a1a; }.directoryBadge { padding: 5px 8px; border-radius: 7px; color: #a6144d; background: #fff0f6; font-size: .69rem; font-weight: 700; }.directoryCard h3 { margin: 11px 0 7px; font-size: .96rem; line-height: 1.45; }.directoryLocation, .directoryDomain { margin: 0 0 8px; color: #68686f; font-size: .77rem; overflow-wrap: anywhere; }.directoryCard a { margin-top: auto; padding-top: 6px; font-size: .79rem; text-decoration: none; }
+.directoryControls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0 16px; padding: 14px; border: 1px solid #ead6df; border-radius: 13px; background: #fff8fb; }
+.directoryControls label { display: grid; min-width: 190px; gap: 6px; color: #39393e; font-size: .78rem; font-weight: 700; }
+.directoryControls select { min-height: 42px; padding: 8px 10px; border: 1px solid #c9c9ce; border-radius: 9px; color: #1a1a1a; background: #fff; font: inherit; font-size: .86rem; }
+.directoryControls p { margin: 0 0 10px auto; color: #66666d; font-size: .8rem; }
+.directoryPagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; }
+.directoryPagination span { color: #55555b; font-size: .82rem; font-weight: 600; }
+.directoryPagination button { min-height: 40px; padding: 0 13px; border: 1px solid #1a1a1a; border-radius: 9px; color: #252529; background: #fff; font: inherit; font-size: .78rem; font-weight: 700; }
+.directoryPagination button:disabled { opacity: .45; cursor: not-allowed; }
+.directoryPagination button:not(:disabled):hover { color: #a6144d; border-color: #c83270; }
 .campusHero .searchField { max-width: 720px; margin: 22px 0; padding: 15px; border: 2px solid #1a1a1a; border-radius: 14px; background: white; box-shadow: 3px 3px 0 #1a1a1a; }
 .recommendationNotice { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 17px 20px; border: 2px solid #1a1a1a; border-radius: 14px; box-shadow: 3px 3px 0 #1a1a1a; }
 .recommendationNotice strong { font-size: .96rem; }.recommendationNotice p { margin: 5px 0 0; color: #5f5f66; font-size: .87rem; line-height: 1.5; }
@@ -345,6 +377,104 @@
 .comparisonDialog { width: min(920px, 100%); }.comparisonDialog .sharedSectionHeading { padding-right: 36px; }.comparisonTableWrap { overflow-x: auto; }.comparisonTable { width: 100%; border-collapse: collapse; text-align: left; font-size: .82rem; }.comparisonTable th, .comparisonTable td { min-width: 120px; padding: 11px; border: 1px solid #e0e0e3; vertical-align: top; }.comparisonTable th:first-child { min-width: 145px; }.comparisonTable thead th { background: #fff2f7; }.comparisonTable small { display: block; margin-top: 4px; color: #6a6a71; font-weight: 400; }.comparisonTable button { display: block; margin-top: 7px; padding: 4px 7px; border: 1px solid #c7c7cc; border-radius: 6px; background: white; font: inherit; font-size: .7rem; }
 @media (max-width: 760px) { .campusPage { width: calc(100% - 34px); }.directoryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.programCard { grid-template-columns: 1fr 1fr; gap: 13px; }.programMetric:nth-of-type(2) { border-left: 0; padding-left: 0; }.programActions { grid-column: 1 / -1; }.campusStats { gap: 8px; } }
 @media (max-width: 560px) { .campusPage { padding: 25px 0 65px; }.campusHero .sharedHeadingTitle { font-size: clamp(2.1rem, 10vw, 3rem); }.recommendationNotice { align-items: flex-start; flex-direction: column; }.directoryGrid { grid-template-columns: 1fr; }.filterPanel { padding: 15px; }.filterGrid { grid-template-columns: 1fr 1fr; gap: 10px; }.filterActions { align-items: flex-start; flex-direction: column; }.programHeading { align-items: flex-start; }.programHeading > .resetButton { max-width: 120px; }.programCard { grid-template-columns: 1fr 1fr; padding: 13px; }.programIdentity { grid-column: 1 / -1; }.programMetric, .programRatio { padding-left: 10px; }.programMetric:nth-of-type(2) { padding-left: 0; }.programActions button { flex: 1 1 110px; }.compareDock { bottom: 8px; gap: 7px; padding: 8px; }.compareDock span { font-size: .72rem; }.compareDock button { padding: 7px; font-size: .7rem; }.campusDialog { padding: 22px 16px; }.detailGrid { grid-template-columns: 1fr; } }
+/* Small-screen layout refinements across routed pages. Desktop rules above stay intact. */
+@media (max-width: 600px) {
+  .shell .header {
+    width: calc(100% - 34px);
+    min-height: 0;
+    padding: 13px 0 15px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 13px;
+  }
+  .shell .brand { align-self: flex-start; }
+  .shell .nav { width: 100%; justify-content: space-between; gap: 8px; }
+  .shell .nav a { white-space: nowrap; }
+  .shell .nav .navCta { min-width: 0; padding: 10px 11px; }
+  .shell .footer { line-height: 1.5; }
+
+  .testFrame .page { width: calc(100% - 34px); margin: 25px auto 48px; }
+  .testFrame .card { margin-top: 16px; padding: 20px 17px; }
+  .testFrame .topline { align-items: flex-start; gap: 12px; font-size: .68rem; line-height: 1.4; }
+  .testFrame .topline span:first-child { max-width: 70%; }
+  .testFrame .progress { margin: 13px 0 25px; }
+  .testFrame .card h1 { margin-bottom: 20px; font-size: clamp(1.55rem, 7vw, 2rem); }
+  .testFrame .option { gap: 10px; padding: 12px; font-size: .9rem; }
+  .testFrame .check { flex: 0 0 auto; }
+  .testFrame .controls { gap: 12px; margin-top: 22px; }
+  .testFrame .previous, .testFrame .next { min-height: 44px; }
+  .testFrame .next { padding: 11px 15px; white-space: nowrap; }
+  .testFrame .privacy { font-size: .76rem; line-height: 1.55; }
+  .testFrame .experienceFieldset legend { max-width: 100%; font-size: .83rem; line-height: 1.45; }
+  .testFrame .devPreviewPanel { grid-template-columns: 1fr; align-items: stretch; }
+  .testFrame .devPreviewPanel button { width: 100%; }
+
+  .resultFrame .page { min-width: 0; }
+  .resultFrame .resultHeading { margin-bottom: 24px; }
+  .resultFrame .resultPanel { padding: 16px 14px; }
+  .resultFrame .resultSectionTitle { font-size: 1.15rem; line-height: 1.35; }
+  .resultFrame .resultIntro { font-size: .82rem; }
+  .resultFrame .riaSecSummaryItem { grid-template-columns: 30px minmax(0, 1fr); }
+  .resultFrame .riaSecSummaryItem > span { grid-row: 1 / 3; }
+  .resultFrame .riaSecSummaryItem > strong { min-width: 0; }
+  .resultFrame .riaSecSummaryItem p, .resultFrame .riaSecSummaryItem b { grid-column: 2; }
+  .resultFrame .majorRecommendationHeader, .resultFrame .majorRecommendationHeader > div { min-width: 0; }
+  .resultFrame .majorRecommendationHeader h3, .resultFrame .majorRecommendationHeader p { overflow-wrap: anywhere; }
+  .resultFrame .majorCampusSuggestions li { flex-wrap: wrap; }
+  .resultFrame .majorCampusSuggestions li > div { min-width: 0; }
+  .resultFrame .majorCampusSuggestions li strong, .resultFrame .majorCampusSuggestions li span { overflow-wrap: anywhere; }
+  .resultFrame .resultActions .uiActionLink { width: 100%; min-width: 0; }
+  .resultFrame .devPreviewBanner { grid-template-columns: 1fr; gap: 8px; }
+
+  .aboutPage { width: calc(100% - 34px); }
+  .aboutSectionHeader { align-items: flex-start; }
+  .aboutSectionHeader > div { min-width: 0; }
+  .aboutSourceTitle h3 { overflow-wrap: anywhere; }
+
+  .campusPage { width: calc(100% - 34px); }
+  .directoryControls { align-items: stretch; gap: 10px; padding: 12px; }
+  .directoryControls label { min-width: 0; flex: 1 1 135px; }
+  .directoryControls p { flex: 1 0 100%; margin: 0; }
+  .directoryPagination { gap: 8px; }
+  .directoryPagination button { padding-inline: 9px; }
+  .directoryPagination span { font-size: .75rem; text-align: center; }
+  .filterGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .filterGrid label { min-width: 0; overflow-wrap: anywhere; }
+  .filterGrid input, .filterGrid select { min-width: 0; padding-inline: 8px; font-size: .82rem; }
+  .programHeading, .programHeading > .sharedSectionHeading { min-width: 0; }
+  .programHeading > .resetButton { flex: 0 0 auto; max-width: 42%; }
+  .programCard { min-width: 0; }
+  .programIdentity h3, .programIdentity > p { overflow-wrap: anywhere; }
+  .programMetric, .programRatio { min-width: 0; }
+  .programMetric strong, .programRatio strong { overflow-wrap: anywhere; }
+  .compareDock { width: 100%; flex-wrap: wrap; }
+  .compareDock button { min-height: 38px; }
+  .campusOverlay { padding: 10px; }
+  .campusDialog { max-height: calc(100dvh - 20px); padding: 20px 14px; }
+  .campusDialog h2 { margin-right: 34px; font-size: clamp(1.4rem, 7vw, 1.8rem); overflow-wrap: anywhere; }
+  .comparisonTableWrap { margin-inline: -4px; overscroll-behavior-x: contain; }
+  .comparisonTable { min-width: 560px; }
+}
+
+@media (max-width: 380px) {
+  .shell .nav { gap: 5px; }
+  .shell .nav a { font-size: .76rem; }
+  .shell .nav .navCta { padding-inline: 8px; font-size: .75rem; }
+  .home .homeHeroRoot .actions { align-items: stretch; flex-direction: column; }
+  .home .homeHeroRoot .primary, .home .homeHeroRoot .secondary { width: 100%; }
+  .home .studentRoot .illustration { height: 350px; }
+  .home .studentRoot .portrait { height: 295px; }
+  .home .studentRoot .sticker { min-width: 0; max-width: 85%; }
+  .testFrame .topline { letter-spacing: .04em; }
+  .testFrame .card { padding-inline: 14px; }
+  .testFrame .option { gap: 8px; padding: 11px 9px; }
+  .resultFrame .resultPanel { padding-inline: 12px; }
+  .resultFrame .chart { grid-template-columns: 24px minmax(0, 1fr); }
+  .resultFrame .barLabel { font-size: .54rem; }
+  .filterGrid { grid-template-columns: 1fr; }
+  .programActions button { flex-basis: 100%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .routeMotion, .scrollReveal, .shell .header, .shell .footer, .campusDialog, .barFill, .home .illustration .portrait { opacity: 1 !important; transform: none !important; animation: none !important; }

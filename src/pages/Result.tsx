@@ -1,7 +1,9 @@
 import { Navigate } from 'react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { questions, questionSections, riaSecLabels, riaSecOrder, type ExperienceAnswer, type RiaSecCode, type ScenarioQuestion } from '../data/questions'
 import { readResult } from '../lib/scoring'
+import type { DevelopmentPreview } from '../lib/devPreviewResults'
 import { recommendMajors } from '../lib/majorRecommendations'
 import { findCampusRecommendations, type PddiktiCampusRecommendation } from '../lib/pddiktiRecommendations'
 import { ActionLink } from '../components/ui/ActionLink'
@@ -20,10 +22,18 @@ type CampusSuggestionState =
   | { status: 'error'; message: string }
 
 export function Result() {
-  const [result] = useState(readResult)
+  const location = useLocation()
+  const resultRef = useRef<HTMLDivElement>(null)
+  const [storedResult] = useState(readResult)
+  const developmentPreview = import.meta.env.DEV
+    ? (location.state as { developmentPreview?: DevelopmentPreview } | null)?.developmentPreview
+    : undefined
+  const result = developmentPreview?.result ?? storedResult
   const majorRecommendations = useMemo(() => result ? recommendMajors(result.scores).slice(0, 3) : [], [result])
   const [retryKey, setRetryKey] = useState(0)
   const [campusSuggestions, setCampusSuggestions] = useState<Record<string, CampusSuggestionState>>({})
+  const [isDownloading, setIsDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState('')
 
   useEffect(() => {
     if (majorRecommendations.length === 0) return
@@ -44,6 +54,31 @@ export function Result() {
   function retryCampusSuggestions() {
     setCampusSuggestions(Object.fromEntries(majorRecommendations.map(({ id }) => [id, { status: 'loading' as const }])))
     setRetryKey((key) => key + 1)
+  }
+
+  async function downloadResult() {
+    if (!resultRef.current || isDownloading) return
+    setIsDownloading(true)
+    setDownloadError('')
+
+    try {
+      const { default: html2pdf } = await import('html2pdf.js')
+      const date = new Intl.DateTimeFormat('sv-SE').format(new Date())
+      await html2pdf()
+        .set({
+          margin: [10, 10, 12, 10],
+          filename: `hasil-eksplorasi-minat-${date}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        })
+        .from(resultRef.current)
+        .save()
+    } catch {
+      setDownloadError('PDF belum berhasil dibuat. Coba unduh sekali lagi.')
+    } finally {
+      setIsDownloading(false)
+    }
   }
 
   if (!result) return <Navigate to="/tes" replace />
@@ -84,7 +119,17 @@ export function Result() {
 
   return (
     <PageContainer width="wide" className={styles.resultFrame}>
-      <div className={styles.page}>
+      <div ref={resultRef} className={`${styles.page} ${styles.pdfExport} ${isDownloading ? styles.pdfExporting : ''}`}>
+        <div className={styles.downloadToolbar} data-html2canvas-ignore="true">
+          <button type="button" onClick={downloadResult} disabled={isDownloading}>
+            {isDownloading ? 'Menyiapkan PDF…' : 'Unduh hasil PDF'}
+          </button>
+          {downloadError && <p role="status">{downloadError}</p>}
+        </div>
+        {developmentPreview && <aside className={styles.devPreviewBanner}>
+          <span>Preview development</span>
+          <div><strong>{developmentPreview.userName}</strong><p>Dominan: {riaSecLabels[developmentPreview.dominantArea]}</p><p>{developmentPreview.description}</p></div>
+        </aside>}
         <SectionHeading
           className={styles.resultHeading}
           level="h1"
@@ -113,7 +158,7 @@ export function Result() {
           </SurfaceCard>
         </section>
 
-        <section className={styles.resultSection} aria-labelledby="major-recommendations-title">
+        <section className={styles.resultSection} data-pdf-recommendations aria-labelledby="major-recommendations-title">
           <SurfaceCard className={styles.resultPanel} variant="plain">
             <h2 id="major-recommendations-title" className={styles.resultSectionTitle}>Jurusan untuk kamu telusuri</h2>
             <p className={styles.resultIntro}>Urutan ini membandingkan rata-rata skor pada dimensi RIASEC yang dipetakan ke aktivitas tiap bidang. Alasan di bawah menunjukkan hubungan aktivitas bidang dengan jawaban tesmu; skor ini bukan probabilitas keberhasilan.</p>
